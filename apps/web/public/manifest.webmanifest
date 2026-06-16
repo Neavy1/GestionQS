@@ -1,0 +1,17 @@
+{
+  "name": "NeavyInventory",
+  "short_name": "NeavyInventory",
+  "description": "Control total de tu negocio",
+  "theme_color": "#0f0f12",
+  "background_color": "#0f0f12",
+  "display": "standalone",
+  "scope": "/",
+  "start_url": "/",
+  "icons": [
+    {
+      "src": "favicon.ico",
+      "sizes": "64x64 32x32 24x24 16x16",
+      "type": "image/x-icon"
+    }
+  ]
+}

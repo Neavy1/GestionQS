@@ -1,0 +1,55 @@
+services:
+  postgres:
+    image: postgres:16-alpine
+    container_name: neavyinventory-db
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: neavyinventory
+      POSTGRES_PASSWORD: neavyinventory
+      POSTGRES_DB: neavyinventory
+    ports:
+      - '5432:5432'
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -U neavyinventory -d neavyinventory']
+      interval: 5s
+      timeout: 5s
+      retries: 5
+
+  api:
+    build:
+      context: .
+      dockerfile: apps/api/Dockerfile
+    container_name: neavyinventory-api
+    restart: unless-stopped
+    ports:
+      - '3000:3000'
+    environment:
+      DATABASE_URL: postgresql://neavyinventory:neavyinventory@postgres:5432/neavyinventory?schema=public
+      JWT_SECRET: ${JWT_SECRET:-dev-jwt-secret-change-in-production-min-32}
+      JWT_REFRESH_SECRET: ${JWT_REFRESH_SECRET:-dev-refresh-secret-change-in-production-min-32}
+      JWT_EXPIRES_IN: 15m
+      JWT_REFRESH_EXPIRES_IN: 7d
+      API_PORT: 3000
+      NODE_ENV: development
+      APP_URL: http://localhost:4200
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+  web:
+    build:
+      context: .
+      dockerfile: apps/web/Dockerfile
+    container_name: neavyinventory-web
+    restart: unless-stopped
+    ports:
+      - '4200:4200'
+    environment:
+      API_URL: http://api:3000
+    depends_on:
+      - api
+
+volumes:
+  postgres_data:

@@ -1,0 +1,53 @@
+name: CI
+
+on:
+  push:
+    branches: [main, develop]
+  pull_request:
+    branches: [main]
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_USER: neavyinventory
+          POSTGRES_PASSWORD: neavyinventory
+          POSTGRES_DB: neavyinventory
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd pg_isready
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 10
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+
+      - run: pnpm install --frozen-lockfile
+
+      - run: pnpm --filter @neavyinventory/shared build
+
+      - name: Prisma migrate
+        working-directory: apps/api
+        env:
+          DATABASE_URL: postgresql://neavyinventory:neavyinventory@localhost:5432/neavyinventory?schema=public
+          JWT_SECRET: ci-jwt-secret-minimum-32-characters-long
+          JWT_REFRESH_SECRET: ci-refresh-secret-minimum-32-chars
+        run: npx prisma migrate deploy
+
+      - run: pnpm --filter @neavyinventory/api build
+      - run: pnpm --filter @neavyinventory/web build
